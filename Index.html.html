@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Produktions Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#080b10;--bg2:#0d1118;--surface:#111620;--surface2:#161d2a;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --gold:#c9a84c;--gold-light:#e8c97a;--gold-dim:rgba(201,168,76,0.12);
+  --text:#e8e4dc;--muted:#8a8880;--muted2:#6a6866;
+  --red:#e05555;--green:#55b88a;
+}
+body.light{
+  --bg:#f0ede8;--bg2:#e8e4de;--surface:#ffffff;--surface2:#f5f2ed;
+  --border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);
+  --text:#1a1814;--muted:#7a7670;--muted2:#aaa8a4;
+}
+
+html,body{height:100%;width:100%}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;font-weight:300;line-height:1.6;transition:background .3s,color .3s}
+
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:.35}
+
+/* ══ LOGIN SCREEN ══ */
+#login-screen{
+  position:fixed;inset:0;z-index:500;
+  background:var(--bg);
+  display:flex;align-items:center;justify-content:center;
+  transition:opacity .5s ease,transform .5s ease;
+}
+#login-screen.hide{opacity:0;transform:scale(1.02);pointer-events:none}
+
+.glow1{position:fixed;width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(201,168,76,0.055) 0%,transparent 70%);top:-150px;right:-100px;pointer-events:none;animation:drift1 14s ease-in-out infinite alternate}
+.glow2{position:fixed;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(26,34,53,0.9) 0%,transparent 70%);bottom:-120px;left:-80px;pointer-events:none;animation:drift2 18s ease-in-out infinite alternate}
+@keyframes drift1{from{transform:translate(0,0)}to{transform:translate(30px,40px)}}
+@keyframes drift2{from{transform:translate(0,0)}to{transform:translate(-20px,-30px)}}
+.grid-bg{position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,0.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.018) 1px,transparent 1px);background-size:60px 60px;mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black 0%,transparent 100%)}
+
+.login-wrap{position:relative;z-index:10;width:100%;max-width:420px;padding:1rem;animation:fadeUp .8s ease forwards}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+
+.login-card{background:var(--surface);border:1px solid var(--border2);padding:2.8rem 2.5rem 2.5rem;position:relative;overflow:hidden}
+.login-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.login-card::after{content:'';position:absolute;top:-60px;right:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(201,168,76,0.07) 0%,transparent 65%);pointer-events:none}
+
+.login-logo{text-align:center;margin-bottom:2.2rem}
+.login-logo .wordmark{font-family:'Cormorant Garamond',serif;font-size:1.7rem;font-weight:600;letter-spacing:.22em;text-transform:uppercase;display:block;margin-bottom:.35rem}
+.login-logo .wordmark span{color:var(--gold)}
+.login-logo .sub{font-size:.68rem;letter-spacing:.28em;text-transform:uppercase;color:var(--muted)}
+
+.login-form{display:flex;flex-direction:column;gap:1.2rem}
+.lfield{display:flex;flex-direction:column;gap:.45rem}
+.lfield label{font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.linput-wrap{position:relative}
+.linput-wrap input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'Outfit',sans-serif;font-size:.9rem;padding:.75rem 2.8rem .75rem 1rem;border-radius:2px;outline:none;transition:border-color .25s,box-shadow .25s}
+.linput-wrap input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,0.08)}
+.linput-wrap input::placeholder{color:rgba(138,136,128,0.35)}
+.linput-wrap input.err{border-color:var(--red)}
+.eye-btn{position:absolute;right:.8rem;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;font-size:.9rem;padding:.2rem;transition:color .2s;line-height:1}
+.eye-btn:hover{color:var(--text)}
+
+.lerror{background:rgba(224,85,85,0.08);border:1px solid rgba(224,85,85,0.25);color:var(--red);padding:.65rem 1rem;border-radius:2px;font-size:.78rem;text-align:center;display:none;animation:shake .35s ease}
+.lerror.show{display:block}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+
+.login-btn{background:var(--gold);color:var(--bg);border:none;padding:.85rem;border-radius:2px;width:100%;font-family:'Outfit',sans-serif;font-size:.82rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;transition:background .25s,transform .15s;margin-top:.4rem}
+.login-btn:hover{background:var(--gold-light);transform:translateY(-1px)}
+.login-btn:active{transform:translateY(0)}
+.login-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.lspinner{display:none;width:16px;height:16px;border:2px solid rgba(8,11,16,.3);border-top-color:var(--bg);border-radius:50%;animation:spin .6s linear infinite;margin:0 auto}
+.login-btn.loading .lbtn-text{display:none}
+.login-btn.loading .lspinner{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.login-footer{text-align:center;margin-top:1.5rem;font-size:.68rem;letter-spacing:.1em;color:var(--muted)}
+
+/* Welcome */
+.welcome-overlay{position:fixed;inset:0;z-index:600;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;opacity:0;pointer-events:none;transition:opacity .4s}
+.welcome-overlay.show{opacity:1;pointer-events:all}
+.wname{font-family:'Cormorant Garamond',serif;font-size:2.8rem;font-weight:300;color:var(--text);animation:fadeUp .6s .1s both ease}
+.wsub{font-size:.75rem;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);animation:fadeUp .6s .3s both ease}
+.wline{width:0;height:1px;background:var(--gold);animation:expand .8s .5s both ease}
+@keyframes expand{from{width:0}to{width:120px}}
+
+/* ══ DASHBOARD ══ */
+#dashboard{display:none}
+#dashboard.visible{display:block}
+
+header{background:rgba(8,11,16,0.95);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;transition:background .3s}
+body.light header{background:rgba(240,237,232,0.95)}
+.logo{font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase}
+.logo span{color:var(--gold)}
+.hdr-right{display:flex;align-items:center;gap:.8rem}
+.session-info{font-size:.72rem;letter-spacing:.1em;color:var(--muted)}
+.theme-btn{background:transparent;border:1px solid var(--border2);color:var(--muted);padding:.45rem 1rem;border-radius:2px;font-family:'Outfit',sans-serif;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:border-color .25s,color .25s}
+.theme-btn:hover{border-color:var(--gold);color:var(--gold)}
+.logout-btn{background:transparent;border:1px solid rgba(224,85,85,.3);color:#e05555;padding:.45rem 1rem;border-radius:2px;font-family:'Outfit',sans-serif;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:all .25s}
+.logout-btn:hover{background:rgba(224,85,85,.08);border-color:var(--red)}
+
+.tab-bar{display:flex;overflow-x:auto;border-bottom:1px solid var(--border);background:var(--bg2);padding:0 2rem;scrollbar-width:none}
+.tab-bar::-webkit-scrollbar{display:none}
+.tab-btn{background:transparent;border:none;color:var(--muted);padding:.85rem 1.4rem;font-family:'Outfit',sans-serif;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:color .2s,border-color .2s}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--gold);border-bottom-color:var(--gold)}
+.mgmt-tab{border-left:1px solid var(--border);margin-left:.5rem;color:var(--gold)!important}
+
+.tab-content{display:none;padding:2.5rem 2rem;max-width:960px;margin:0 auto;animation:fadeIn .25s ease}
+.tab-content.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:2rem;margin-bottom:1.5rem}
+.card-title{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:400;margin-bottom:1.5rem;display:flex;align-items:center;gap:.8rem}
+.card-title::before{content:'';display:inline-block;width:20px;height:1px;background:var(--gold)}
+
+.input-row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem}
+.input-group{display:flex;flex-direction:column;gap:.4rem}
+.input-group label{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.input-group input,.input-group select{background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'Outfit',sans-serif;font-size:.9rem;padding:.65rem 1rem;border-radius:2px;outline:none;transition:border-color .25s;width:200px}
+.input-group input:focus,.input-group select:focus{border-color:var(--gold)}
+
+.btn{background:var(--gold);color:var(--bg);border:none;padding:.65rem 1.6rem;border-radius:2px;font-family:'Outfit',sans-serif;font-size:.75rem;font-weight:500;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:background .2s,transform .15s;align-self:flex-end}
+.btn:hover{background:var(--gold-light);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+
+.result-grid{display:grid;gap:.6rem;margin-top:.5rem}
+.result-row{display:grid;grid-template-columns:220px 1fr;align-items:center;gap:1rem;padding:.7rem 1rem;background:var(--bg2);border-left:2px solid transparent;transition:border-color .2s}
+.result-row:hover{border-left-color:var(--gold)}
+.result-label{font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.result-value{font-family:'Cormorant Garamond',serif;font-size:1.3rem;font-weight:400}
+.result-value.gold{color:var(--gold)}
+.result-value.zeit{color:var(--gold-light);font-size:1.1rem}
+
+.mat-table{width:100%;border-collapse:collapse;margin-top:1rem}
+.mat-table th{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding:.6rem .8rem;text-align:center;border-bottom:1px solid var(--border)}
+.mat-table th:first-child{text-align:left}
+.mat-table td{padding:.65rem .8rem;text-align:center;font-size:.9rem;border-bottom:1px solid var(--border);transition:background .2s}
+.mat-table td:first-child{text-align:left;font-size:.75rem;letter-spacing:.08em;color:var(--muted)}
+.mat-table tr:hover td{background:var(--gold-dim)}
+.mat-table .summe td{font-weight:600;color:var(--gold);border-top:1px solid var(--border2)}
+
+.section-label{font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin:1.5rem 0 1rem;display:flex;align-items:center;gap:.6rem}
+.section-label::before{content:'';display:inline-block;width:16px;height:1px;background:var(--gold)}
+
+.text-block{background:var(--surface2);border:1px solid var(--border);padding:2rem;border-radius:2px;font-size:.88rem;line-height:1.9;white-space:pre-wrap;color:var(--muted)}
+.t-red{color:#e05555;font-weight:500}.t-deco{color:var(--border2)}.t-hi{color:var(--text)}.t-gold{color:var(--gold)}
+.disclaimer{background:rgba(224,85,85,.06);border:1px solid rgba(224,85,85,.2);color:var(--red);padding:1rem 1.2rem;border-radius:2px;font-size:.8rem;margin-bottom:1.5rem}
+
+/* Management */
+.mgmt-grid{display:grid;grid-template-columns:1fr 1.6fr;gap:1.5rem;align-items:start}
+.user-form{display:flex;flex-direction:column;gap:1rem}
+.user-form .input-group input,.user-form .input-group select{width:100%}
+.rank-badge{display:inline-block;padding:.2rem .7rem;border-radius:2px;font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;font-weight:500}
+.rank-superadmin{background:rgba(201,168,76,.22);color:#f0d070;border:1px solid rgba(201,168,76,.5);text-shadow:0 0 8px rgba(201,168,76,.4)}
+.rank-fl_lasanti{background:rgba(85,140,220,.15);color:#6eaaff;border:1px solid rgba(85,140,220,.3)}
+.rank-fl_tulsa{background:rgba(220,100,85,.15);color:#ff8070;border:1px solid rgba(220,100,85,.3)}
+.rank-mitglied_lasanti{background:rgba(85,140,220,.07);color:#5588cc;border:1px solid rgba(85,140,220,.18)}
+.rank-mitglied_tulsa{background:rgba(220,100,85,.07);color:#cc6655;border:1px solid rgba(220,100,85,.18)}
+.user-table-wrap{overflow-x:auto}
+.user-table{width:100%;border-collapse:collapse}
+.user-table th{font-size:.65rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding:.6rem .8rem;text-align:left;border-bottom:1px solid var(--border2)}
+.user-table td{padding:.7rem .8rem;font-size:.85rem;border-bottom:1px solid var(--border);vertical-align:middle}
+.user-table tr:hover td{background:var(--gold-dim)}
+.pw-cell{font-family:monospace;font-size:.8rem;color:var(--muted);cursor:pointer;user-select:none}
+.pw-cell:hover{color:var(--text)}
+.action-btns{display:flex;gap:.5rem}
+.btn-sm{background:transparent;border:1px solid var(--border);color:var(--muted);padding:.3rem .7rem;border-radius:2px;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:all .2s}
+.btn-sm.edit:hover{border-color:var(--gold);color:var(--gold)}
+.btn-sm.del:hover{border-color:var(--red);color:var(--red)}
+.btn-sm.xport:hover{border-color:var(--green);color:var(--green)}
+.mgmt-notice{padding:.7rem 1rem;background:var(--bg2);border-left:2px solid var(--gold);font-size:.75rem;color:var(--muted);margin-bottom:1.5rem}
+.form-actions{display:flex;gap:.8rem;margin-top:.5rem}
+.btn-secondary{background:transparent;border:1px solid var(--border2);color:var(--muted);padding:.65rem 1.4rem;border-radius:2px;font-family:'Outfit',sans-serif;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:all .2s}
+.btn-secondary:hover{border-color:var(--muted);color:var(--text)}
+.empty-state{text-align:center;padding:3rem 1rem;color:var(--muted);font-size:.85rem}
+.empty-state .icon{font-size:2rem;margin-bottom:.8rem;opacity:.4}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem}
+.stat-mini{background:var(--bg2);border:1px solid var(--border);padding:.9rem 1rem;border-radius:2px;text-align:center}
+.stat-mini .n{font-family:'Cormorant Garamond',serif;font-size:1.8rem;color:var(--gold)}
+.stat-mini .l{font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
+.toast{position:fixed;bottom:2rem;right:2rem;z-index:9998;background:var(--surface);border:1px solid var(--border2);padding:.8rem 1.4rem;border-radius:2px;font-size:.8rem;transform:translateY(20px);opacity:0;pointer-events:none;transition:all .3s;box-shadow:0 8px 32px rgba(0,0,0,.4)}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{border-left:3px solid var(--green);color:var(--green)}
+.toast.error{border-left:3px solid var(--red);color:var(--red)}
+.toast.info{border-left:3px solid var(--gold);color:var(--gold)}
+
+/* ══ FEEDBACK ══ */
+.feedback-btn{background:transparent;border:1px solid rgba(85,184,138,.3);color:#55b88a;padding:.45rem 1rem;border-radius:2px;font-family:'Outfit',sans-serif;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:all .25s;position:relative}
+.feedback-btn:hover{background:rgba(85,184,138,.08);border-color:#55b88a}
+.feedback-badge{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;font-size:.55rem;font-weight:600;border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center;display:none}
+
+.modal-overlay{position:fixed;inset:0;z-index:800;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s}
+.modal-overlay.show{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border:1px solid var(--border2);width:100%;max-width:620px;max-height:85vh;display:flex;flex-direction:column;position:relative;animation:fadeUp .3s ease}
+.modal::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--green),transparent)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:1.5rem 2rem;border-bottom:1px solid var(--border)}
+.modal-title{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:400;display:flex;align-items:center;gap:.8rem}
+.modal-title::before{content:'';display:inline-block;width:16px;height:1px;background:var(--green)}
+.modal-close{background:none;border:none;color:var(--muted);font-size:1.2rem;cursor:pointer;transition:color .2s;line-height:1}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:1.5rem 2rem;overflow-y:auto;flex:1}
+
+/* Send Feedback Form */
+.fb-form{display:flex;flex-direction:column;gap:1rem}
+.fb-form label{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.fb-form input,.fb-form textarea,.fb-form select{background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:'Outfit',sans-serif;font-size:.88rem;padding:.65rem 1rem;border-radius:2px;outline:none;transition:border-color .25s;width:100%}
+.fb-form input:focus,.fb-form textarea:focus,.fb-form select:focus{border-color:var(--green)}
+.fb-form textarea{min-height:120px;resize:vertical}
+.fb-field{display:flex;flex-direction:column;gap:.4rem}
+
+/* Feedback List (SuperAdmin) */
+.fb-list{display:flex;flex-direction:column;gap:.8rem}
+.fb-item{background:var(--bg2);border:1px solid var(--border);padding:1.2rem 1.4rem;border-radius:2px;position:relative;transition:border-color .2s}
+.fb-item:hover{border-color:var(--border2)}
+.fb-item.unread{border-left:2px solid var(--green)}
+.fb-item-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem;gap:.8rem;flex-wrap:wrap}
+.fb-sender{font-size:.78rem;font-weight:500;color:var(--text)}
+.fb-category{display:inline-block;padding:.15rem .6rem;border-radius:2px;font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;background:rgba(85,184,138,.1);color:#55b88a;border:1px solid rgba(85,184,138,.2)}
+.fb-date{font-size:.68rem;color:var(--muted2)}
+.fb-msg{font-size:.85rem;color:var(--muted);line-height:1.7}
+.fb-del{position:absolute;top:.8rem;right:.8rem;background:none;border:none;color:var(--muted2);cursor:pointer;font-size:.8rem;transition:color .2s}
+.fb-del:hover{color:var(--red)}
+.fb-empty{text-align:center;padding:2.5rem;color:var(--muted);font-size:.85rem}
+.fb-tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:1.5rem}
+.fb-tab{background:none;border:none;color:var(--muted);padding:.65rem 1.2rem;font-family:'Outfit',sans-serif;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+/* ══ SCHLÜSSEL SYSTEM ══ */
+.keys-grid{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
+.key-checkbox{display:none}
+.key-label{
+  display:inline-flex;align-items:center;gap:.4rem;
+  padding:.3rem .75rem;border-radius:2px;border:1px solid var(--border2);
+  font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;
+  cursor:pointer;transition:all .2s;color:var(--muted);background:var(--bg2)
+}
+.key-label:hover{border-color:var(--gold);color:var(--text)}
+.key-checkbox:checked+.key-label{
+  background:var(--gold-dim);border-color:var(--gold);color:var(--gold)
+}
+.key-label .key-dot{
+  width:6px;height:6px;border-radius:50%;
+  background:currentColor;display:inline-block;opacity:.7
+}
+
+.key-tag{
+  display:inline-flex;align-items:center;gap:.3rem;
+  padding:.18rem .55rem;border-radius:2px;font-size:.6rem;
+  letter-spacing:.1em;text-transform:uppercase;font-weight:500;
+  background:var(--gold-dim);color:var(--gold);border:1px solid rgba(201,168,76,.25)
+}
+
+.keys-manager-grid{display:grid;grid-template-columns:1fr 1.4fr;gap:1.5rem;margin-top:1.5rem}
+.key-form{display:flex;flex-direction:column;gap:1rem}
+.key-form .input-group input,.key-form .input-group select{width:100%}
+
+.key-list{display:flex;flex-direction:column;gap:.5rem}
+.key-item{
+  display:flex;align-items:center;justify-content:space-between;gap:.8rem;
+  padding:.65rem 1rem;background:var(--bg2);border:1px solid var(--border);
+  border-left:3px solid var(--gold);font-size:.82rem
+}
+.key-item-info{display:flex;flex-direction:column;gap:.2rem}
+.key-item-name{font-weight:500;color:var(--text);font-size:.85rem}
+.key-item-tab{font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mgmt-section-title{
+  font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--gold);margin:1.8rem 0 1rem;display:flex;align-items:center;gap:.6rem
+}
+.mgmt-section-title::before{content:'';display:inline-block;width:16px;height:1px;background:var(--gold)}
+
+.tab-locked{display:none!important}
+
+.fb-tab.active{color:var(--green);border-bottom-color:var(--green)}
+.btn-green{background:#55b88a;color:var(--bg);border:none;padding:.65rem 1.6rem;border-radius:2px;font-family:'Outfit',sans-serif;font-size:.75rem;font-weight:500;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:background .2s}
+.btn-green:hover{background:#6ecfa0}
+
+@media(max-width:640px){
+  .mgmt-grid{grid-template-columns:1fr}
+  .input-group input{width:160px}
+  .result-row{grid-template-columns:1fr;gap:.2rem}
+  .mat-table th,.mat-table td{padding:.4rem;font-size:.75rem}
+  header{padding:.8rem 1rem}
+  .tab-content{padding:1.5rem 1rem}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .hdr-right .session-info{display:none}
+  .modal{max-width:100%;max-height:100%;border-radius:0}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══ -->
+<div id="login-screen">
+  <div class="glow1"></div><div class="glow2"></div><div class="grid-bg"></div>
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-logo">
+        <span class="wordmark">Prod<span>·</span>Dashboard</span>
+        <span class="sub">Zugang erforderlich</span>
+      </div>
+      <div class="login-form">
+        <div class="lfield">
+          <label>Benutzername</label>
+          <div class="linput-wrap">
+            <input type="text" id="inp-user" placeholder="Dein Benutzername" autocomplete="username" spellcheck="false"/>
+          </div>
+        </div>
+        <div class="lfield">
+          <label>Passwort</label>
+          <div class="linput-wrap">
+            <input type="password" id="inp-pass" placeholder="••••••••" autocomplete="current-password"/>
+            <button class="eye-btn" type="button" onclick="togglePass()" id="eyeBtn">👁</button>
+          </div>
+        </div>
+        <div class="lerror" id="lerror"></div>
+        <button class="login-btn" id="loginBtn" onclick="doLogin()">
+          <span class="lbtn-text">Anmelden</span>
+          <div class="lspinner"></div>
+        </button>
+      </div>
+    </div>
+    <div class="login-footer">Prod·Dashboard &nbsp;·&nbsp; Nur für autorisierte Benutzer</div>
+  </div>
+</div>
+
+<!-- Welcome flash -->
+<div class="welcome-overlay" id="welcomeOverlay">
+  <div class="wline"></div>
+  <div class="wname" id="welcomeName">Willkommen</div>
+  <div class="wsub" id="welcomeRank">—</div>
+  <div class="wline"></div>
+</div>
+
+<!-- ══ DASHBOARD ══ -->
+<div id="dashboard">
+<header>
+  <div class="logo">Prod<span>·</span>Dashboard</div>
+  <div class="hdr-right">
+    <span class="session-info" id="session-info"></span>
+    <!-- Feedback senden: alle User -->
+    <button class="feedback-btn" id="btn-send-feedback" onclick="openSendFeedback()" style="display:none">✉ Feedback</button>
+    <!-- Feedback lesen: nur SuperAdmin -->
+    <button class="feedback-btn" id="btn-read-feedback" onclick="openReadFeedback()" style="display:none">
+      📬 Posteingang
+      <span class="feedback-badge" id="feedback-badge"></span>
+    </button>
+    <button class="theme-btn" onclick="toggleTheme()" id="themeBtn">☀ Light Mode</button>
+    <button class="logout-btn" onclick="doLogout()">⏻ Logout</button>
+  </div>
+</header>
+
+<!-- ══ MODAL: FEEDBACK SENDEN ══ -->
+<div class="modal-overlay" id="modal-send">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Feedback senden</div>
+      <button class="modal-close" onclick="closeModal('modal-send')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="fb-form">
+        <div class="fb-field">
+          <label>Kategorie</label>
+          <select id="fb-category">
+            <option value="bug">🐛 Bug / Fehler</option>
+            <option value="vorschlag">💡 Verbesserungsvorschlag</option>
+            <option value="frage">❓ Frage</option>
+            <option value="sonstiges">📝 Sonstiges</option>
+          </select>
+        </div>
+        <div class="fb-field">
+          <label>Betreff</label>
+          <input type="text" id="fb-subject" placeholder="Kurze Zusammenfassung..."/>
+        </div>
+        <div class="fb-field">
+          <label>Nachricht</label>
+          <textarea id="fb-message" placeholder="Beschreibe dein Feedback so genau wie möglich..."></textarea>
+        </div>
+        <div style="display:flex;gap:.8rem;justify-content:flex-end">
+          <button class="btn-secondary" onclick="closeModal('modal-send')">Abbrechen</button>
+          <button class="btn-green" onclick="submitFeedback()">Absenden ✓</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: FEEDBACK LESEN (SuperAdmin) ══ -->
+<div class="modal-overlay" id="modal-inbox">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" style="color:#55b88a">Feedback Posteingang</div>
+      <button class="modal-close" onclick="closeModal('modal-inbox')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="fb-tabs">
+        <button class="fb-tab active" id="fbtab-unread" onclick="switchFbTab('unread',this)">Ungelesen <span id="fbc-unread"></span></button>
+        <button class="fb-tab" id="fbtab-all" onclick="switchFbTab('all',this)">Alle</button>
+      </div>
+      <div class="fb-list" id="fb-list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('info',this)">Info</button>
+  <button class="tab-btn" onclick="switchTab('koka',this)">Koka</button>
+  <button class="tab-btn" onclick="switchTab('swsg',this)">SWSG</button>
+  <button class="tab-btn" onclick="switchTab('weed',this)">Weed</button>
+  <button class="tab-btn" onclick="switchTab('geld',this)">Geldwäsche</button>
+  <button class="tab-btn" onclick="switchTab('molotov',this)">Molotovs</button>
+  <button class="tab-btn" onclick="switchTab('mat',this)">Materialien</button>
+  <button class="tab-btn" onclick="switchTab('credits',this)">Credits</button>
+  <button class="tab-btn mgmt-tab" id="tab-btn-sa" onclick="switchTab('sa-mgmt',this)" style="display:none">👑 SA-Management</button>
+  <button class="tab-btn mgmt-tab" id="tab-btn-fl" onclick="switchTab('fl-mgmt',this)" style="display:none">⚙ FL-Management</button>
+</div>
+
+<!-- INFO -->
+<div class="tab-content active" id="tab-info">
+  <div class="card">
+    <div class="card-title">Hinweise zur Nutzung</div>
+    <div class="disclaimer">⚠ DISCLAIMER — Bitte vor der Nutzung lesen</div>
+    <div class="text-block"><span class="t-hi">Die Berechnungen für <span class="t-gold">Koka</span> und <span class="t-gold">Weed</span> basieren auf ermittelten Durchschnittswerten.</span>
+
+<span class="t-deco">═══════════════════════════════════════════</span>
+
+Da bei der Verarbeitung der Materialien unterschiedliche Mengen entstehen können,
+werden für die Berechnung durchschnittliche Ausbeuten verwendet.
+
+<span class="t-deco">═══════════════════════════════════════════</span>
+
+Die angezeigten Ergebnisse können von der tatsächlichen Produktion abweichen.
+Die Werte dienen ausschließlich als <span class="t-gold">Orientierung für die Planung der Route</span>.
+
+<span class="t-deco">═══════════════════════════════════════════</span>
+
+Vielen Dank für die Nutzung des Produktions Dashboard.</div>
+  </div>
+</div>
+
+<!-- KOKA -->
+<div class="tab-content" id="tab-koka">
+  <div class="card">
+    <div class="card-title">Koka Rechner</div>
+    <div class="input-row">
+      <div class="input-group"><label>Blätter</label><input type="number" id="koka-input" placeholder="z.B. 500" min="0"/></div>
+      <button class="btn" onclick="kokaCalc()">Berechnen</button>
+    </div>
+    <div class="result-grid" id="koka-results" style="display:none">
+      <div class="result-row"><span class="result-label">Paste</span><span class="result-value" id="koka-paste">—</span></div>
+      <div class="result-row"><span class="result-label">Pulver</span><span class="result-value" id="koka-pulver">—</span></div>
+      <div class="result-row"><span class="result-label">Puppen</span><span class="result-value gold" id="koka-puppen">—</span></div>
+      <div class="result-row"><span class="result-label">Restliches Pulver</span><span class="result-value" id="koka-rest">—</span></div>
+      <div class="result-row"><span class="result-label">Gesamtzeit</span><span class="result-value zeit" id="koka-zeit">—</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- SWSG -->
+<div class="tab-content" id="tab-swsg">
+  <div class="card">
+    <div class="card-title">Waffen Rechner</div>
+    <div class="input-row">
+      <div class="input-group"><label>Anzahl Waffen</label><input type="number" id="waffen-input" placeholder="z.B. 10" min="0"/></div>
+      <button class="btn" onclick="waffenCalc()">Berechnen</button>
+    </div>
+    <div id="waffen-results" style="display:none">
+      <table class="mat-table">
+        <thead><tr><th>Teil</th><th>Glasfasern</th><th>Technopolymer</th><th>Waffenstahl</th><th>Schwarzgeld</th></tr></thead>
+        <tbody>
+          <tr><td>Waffenrohr</td><td id="wr-g">—</td><td id="wr-t">—</td><td id="wr-s">—</td><td id="wr-gd">—</td></tr>
+          <tr><td>Waffengriff</td><td id="wg-g">—</td><td id="wg-t">—</td><td id="wg-s">—</td><td id="wg-gd">—</td></tr>
+          <tr><td>Waffenverschluss</td><td id="wv-g">—</td><td id="wv-t">—</td><td id="wv-s">—</td><td id="wv-gd">—</td></tr>
+          <tr><td>Waffengehäuse</td><td id="wh-g">—</td><td id="wh-t">—</td><td id="wh-s">—</td><td id="wh-gd">—</td></tr>
+          <tr><td>Schulterstütze</td><td id="ws-g">—</td><td id="ws-t">—</td><td id="ws-s">—</td><td id="ws-gd">—</td></tr>
+          <tr class="summe"><td>SUMME</td><td id="wsum-g">—</td><td id="wsum-t">—</td><td id="wsum-s">—</td><td id="wsum-gd">—</td></tr>
+        </tbody>
+      </table>
+      <div class="result-grid" style="margin-top:1rem">
+        <div class="result-row"><span class="result-label">Gesamtzeit Waffenteile</span><span class="result-value zeit" id="waffen-zeit">—</span></div>
+      </div>
+      <div class="section-label">Waffenstahl Übersicht</div>
+      <table class="mat-table">
+        <thead><tr><th></th><th>Stahl (benötigt)</th><th>Schwarzgeld</th></tr></thead>
+        <tbody><tr><td>Benötigt</td><td id="ws-stahl">—</td><td id="ws-geld">—</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Anbauteile Rechner</div>
+    <div class="input-row">
+      <div class="input-group"><label>Anzahl erw. Anbausets</label><input type="number" id="anbau-input" placeholder="z.B. 5" min="0"/></div>
+      <button class="btn" onclick="anbauCalc()">Berechnen</button>
+    </div>
+    <div id="anbau-results" style="display:none">
+      <table class="mat-table">
+        <thead><tr><th>Teil</th><th>Glasfasern</th><th>Technopolymer</th><th>Waffenstahl</th><th>Schwarzgeld</th></tr></thead>
+        <tbody>
+          <tr><td>Schalldämpfer Pistole</td><td id="ap-g">—</td><td id="ap-t">—</td><td id="ap-s">—</td><td id="ap-gd">—</td></tr>
+          <tr><td>Schalldämpfer Langwaffe</td><td id="al-g">—</td><td id="al-t">—</td><td id="al-s">—</td><td id="al-gd">—</td></tr>
+          <tr><td>Visier</td><td id="av-g">—</td><td id="av-t">—</td><td id="av-s">—</td><td id="av-gd">—</td></tr>
+          <tr><td>Griff</td><td id="ag-g">—</td><td id="ag-t">—</td><td id="ag-s">—</td><td id="ag-gd">—</td></tr>
+          <tr class="summe"><td>SUMME</td><td id="asum-g">—</td><td id="asum-t">—</td><td id="asum-s">—</td><td id="asum-gd">—</td></tr>
+        </tbody>
+      </table>
+      <div class="result-grid" style="margin-top:1rem">
+        <div class="result-row"><span class="result-label">Gesamtzeit Anbauteile</span><span class="result-value zeit" id="anbau-zeit">—</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WEED -->
+<div class="tab-content" id="tab-weed">
+  <div class="card">
+    <div class="card-title">Weed Rechner</div>
+    <div class="input-row">
+      <div class="input-group"><label>Knospen</label><input type="number" id="weed-input" placeholder="z.B. 100" min="0"/></div>
+      <button class="btn" onclick="weedCalc()">Berechnen</button>
+    </div>
+    <div class="result-grid" id="weed-results" style="display:none">
+      <div class="result-row"><span class="result-label">Saubere Knospen</span><span class="result-value" id="weed-sauber">—</span></div>
+      <div class="result-row"><span class="result-label">Weedbeutel</span><span class="result-value gold" id="weed-beutel">—</span></div>
+      <div class="result-row"><span class="result-label">Rest Saubere Knospen</span><span class="result-value" id="weed-rest">—</span></div>
+      <div class="result-row"><span class="result-label">Gesamtzeit</span><span class="result-value zeit" id="weed-zeit">—</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- GELDWÄSCHE -->
+<div class="tab-content" id="tab-geld">
+  <div class="card">
+    <div class="card-title">Geldwäsche Rechner</div>
+    <div style="font-size:.8rem;color:var(--muted);margin-bottom:1.5rem;padding:.8rem 1rem;background:var(--bg2);border-left:2px solid var(--gold)">
+      Umrechnungskurs: <span style="color:var(--gold)">20.000 Schwarzgeld = 17.000 normales Geld</span>
+    </div>
+    <div class="input-row">
+      <div class="input-group"><label>Schwarzgeld</label><input type="number" id="geld-input" placeholder="z.B. 20000" min="0"/></div>
+      <button class="btn" onclick="geldCalc()">Berechnen</button>
+    </div>
+    <div class="result-grid" id="geld-results" style="display:none">
+      <div class="result-row"><span class="result-label">Normales Geld</span><span class="result-value gold" id="geld-normal">—</span></div>
+      <div class="result-row"><span class="result-label">Verlust</span><span class="result-value" id="geld-verlust" style="color:var(--red)">—</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- MOLOTOVS -->
+<div class="tab-content" id="tab-molotov">
+  <div class="card">
+    <div class="card-title">Molotov Rechner</div>
+    <div class="input-row">
+      <div class="input-group"><label>Anzahl Molotovs</label><input type="number" id="mol-input" placeholder="z.B. 20" min="0"/></div>
+      <button class="btn" onclick="molCalc()">Berechnen</button>
+    </div>
+    <div class="result-grid" id="mol-results" style="display:none">
+      <div class="result-row"><span class="result-label">Tüten benötigt</span><span class="result-value" id="mol-tueten">—</span></div>
+      <div class="result-row"><span class="result-label">Kanister benötigt</span><span class="result-value" id="mol-kanister">—</span></div>
+      <div class="result-row"><span class="result-label">Preis Tüten</span><span class="result-value" id="mol-ptueten">—</span></div>
+      <div class="result-row"><span class="result-label">Preis Kanister</span><span class="result-value" id="mol-pkanister">—</span></div>
+      <div class="result-row"><span class="result-label">Kosten gesamt</span><span class="result-value gold" id="mol-gesamt">—</span></div>
+      <div class="result-row"><span class="result-label">Zeit Flaschen sammeln</span><span class="result-value" id="mol-fzeit">—</span></div>
+      <div class="result-row"><span class="result-label">Zeit Herstellung</span><span class="result-value" id="mol-hzeit">—</span></div>
+      <div class="result-row"><span class="result-label">Gesamtzeit</span><span class="result-value zeit" id="mol-gzeit">—</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- MATERIALIEN -->
+<div class="tab-content" id="tab-mat">
+  <div class="card">
+    <div class="card-title">Glasfaser Rechner</div>
+    <div style="font-size:.78rem;color:var(--muted);margin-bottom:1rem">2 Glasfasern pro Sammlung · 20 Sek. pro Sammlung</div>
+    <div class="input-row">
+      <div class="input-group"><label>Glasfaser (Menge)</label><input type="number" id="glas-input" placeholder="z.B. 50" min="0"/></div>
+      <button class="btn" onclick="glasCalc()">Berechnen</button>
+    </div>
+    <div class="result-grid" id="glas-results" style="display:none">
+      <div class="result-row"><span class="result-label">Sammlungen</span><span class="result-value" id="glas-samm">—</span></div>
+      <div class="result-row"><span class="result-label">Gesamtzeit</span><span class="result-value zeit" id="glas-zeit">—</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Technopolymer Rechner</div>
+    <div style="font-size:.78rem;color:var(--muted);margin-bottom:1rem">7 Technopolymer pro Sammlung · 10 Sek. pro Sammlung</div>
+    <div class="input-row">
+      <div class="input-group"><label>Technopolymer (Menge)</label><input type="number" id="tech-input" placeholder="z.B. 70" min="0"/></div>
+      <button class="btn" onclick="techCalc()">Berechnen</button>
+    </div>
+    <div class="result-grid" id="tech-results" style="display:none">
+      <div class="result-row"><span class="result-label">Sammlungen</span><span class="result-value" id="tech-samm">—</span></div>
+      <div class="result-row"><span class="result-label">Gesamtzeit</span><span class="result-value zeit" id="tech-zeit">—</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- CREDITS -->
+<div class="tab-content" id="tab-credits">
+  <div class="card">
+    <div class="card-title">Credits</div>
+    <div class="text-block"><span class="t-gold">PRODUKTIONSRECHNER</span>
+<span class="t-deco">═══════════════════════════════════════════</span>
+
+Entwicklung & Design:
+  <span class="t-hi">TooBad — Dr. iur. Emilio Gaviria</span>
+
+<span class="t-gold">Version: 1.2</span>
+Datum: 2026
+
+<span class="t-deco">═══════════════════════════════════════════</span>
+
+Dieses Programm wurde entwickelt, um Produktionsberechnungen
+für verschiedene Rohstoffe und Materialien zu vereinfachen.
+
+<span class="t-deco">═══════════════════════════════════════════</span>
+
+<span class="t-gold">Vielen Dank für die Nutzung!</span></div>
+  </div>
+</div>
+
+<!-- SA-MANAGEMENT (nur SuperAdmin) -->
+<div class="tab-content" id="tab-sa-mgmt">
+  <div class="stats-row">
+    <div class="stat-mini"><div class="n" id="stat-total">0</div><div class="l">Benutzer gesamt</div></div>
+    <div class="stat-mini"><div class="n" id="stat-superadmin" style="color:#f0d070">0</div><div class="l">SuperAdmins</div></div>
+    <div class="stat-mini"><div class="n" id="stat-lasanti" style="color:#6eaaff">0</div><div class="l">LaSanti</div></div>
+    <div class="stat-mini"><div class="n" id="stat-tulsa" style="color:#ff8070">0</div><div class="l">Tulsa</div></div>
+  </div>
+  <div class="mgmt-grid">
+    <div class="card" id="sa-user-form-card">
+      <div class="card-title" id="sa-form-title">Benutzer hinzufügen</div>
+      <div class="mgmt-notice">SA-Benutzer sind nur im SuperAdmin-Bereich sichtbar.</div>
+      <div class="user-form">
+        <input type="hidden" id="sa-edit-id" value=""/>
+        <div class="input-group"><label>Benutzername</label><input type="text" id="sa-mgmt-name" placeholder="z.B. TooBad" autocomplete="off"/></div>
+        <div class="input-group"><label>Passwort</label><input type="password" id="sa-mgmt-pass" placeholder="Passwort eingeben" autocomplete="new-password"/></div>
+        <div class="input-group"><label>Passwort bestätigen</label><input type="password" id="sa-mgmt-pass2" placeholder="Passwort wiederholen" autocomplete="new-password"/></div>
+        <div class="input-group">
+          <label>Rang</label>
+          <select id="sa-mgmt-rank">
+            <option value="superadmin">SuperAdmin</option>
+            <option value="fl_lasanti">Fraktionsleitung LaSanti</option>
+            <option value="fl_tulsa">Fraktionsleitung Tulsa</option>
+            <option value="mitglied_lasanti">Mitglied LaSanti</option>
+            <option value="mitglied_tulsa">Mitglied Tulsa</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Schlüssel / Zugänge</label>
+          <div class="keys-grid" id="sa-user-keys-grid"></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn" onclick="saveUser('sa')">Speichern</button>
+          <button class="btn-secondary" onclick="resetForm('sa')">Abbrechen</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="display:flex;justify-content:space-between;align-items:center">
+        <span>Alle Benutzer</span>
+        <button class="btn-sm xport" onclick="exportUsers()">⬇ Export</button>
+      </div>
+      <div id="sa-user-empty" class="empty-state"><div class="icon">👤</div>Noch keine Benutzer angelegt.</div>
+      <div class="user-table-wrap">
+        <table class="user-table" id="sa-user-table" style="display:none">
+          <thead><tr><th>#</th><th>Benutzername</th><th>Passwort</th><th>Rang</th><th>Schlüssel</th><th>Quelle</th><th>Aktionen</th></tr></thead>
+          <tbody id="sa-user-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Schlüssel Verwaltung (nur SA) -->
+  <div class="mgmt-section-title">Schlüssel verwalten</div>
+  <div class="keys-manager-grid">
+    <div class="card">
+      <div class="card-title" id="key-form-title">Neuer Schlüssel</div>
+      <div class="key-form">
+        <input type="hidden" id="edit-key-id" value=""/>
+        <div class="input-group"><label>Name des Schlüssels</label><input type="text" id="key-name" placeholder="z.B. Schlüssel Koka"/></div>
+        <div class="input-group">
+          <label>Zugehöriger Tab</label>
+          <select id="key-tab">
+            <option value="koka">Koka</option>
+            <option value="swsg">SWSG</option>
+            <option value="weed">Weed</option>
+            <option value="geld">Geldwäsche</option>
+            <option value="molotov">Molotovs</option>
+            <option value="mat">Materialien</option>
+          </select>
+        </div>
+        <div class="form-actions">
+          <button class="btn" onclick="saveKey()">Speichern</button>
+          <button class="btn-secondary" onclick="resetKeyForm()">Abbrechen</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Schlüsselliste</div>
+      <div id="key-list-empty" class="empty-state"><div class="icon">🔑</div>Noch keine Schlüssel angelegt.</div>
+      <div class="key-list" id="key-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- FL-MANAGEMENT (Fraktionsleitung LaSanti + Tulsa) -->
+<div class="tab-content" id="tab-fl-mgmt">
+  <div class="card" style="margin-bottom:1rem;padding:1rem 1.5rem;display:flex;align-items:center;gap:.8rem">
+    <span id="fl-mgmt-label" style="font-size:.78rem;letter-spacing:.1em;color:var(--muted)"></span>
+  </div>
+  <div class="mgmt-grid">
+    <div class="card" id="fl-user-form-card">
+      <div class="card-title" id="fl-form-title">Mitglied hinzufügen</div>
+      <div class="mgmt-notice">Du kannst nur Mitglieder deiner eigenen Fraktion verwalten.</div>
+      <div class="user-form">
+        <input type="hidden" id="fl-edit-id" value=""/>
+        <div class="input-group"><label>Benutzername</label><input type="text" id="fl-mgmt-name" placeholder="Benutzername" autocomplete="off"/></div>
+        <div class="input-group"><label>Passwort</label><input type="password" id="fl-mgmt-pass" placeholder="Passwort eingeben" autocomplete="new-password"/></div>
+        <div class="input-group"><label>Passwort bestätigen</label><input type="password" id="fl-mgmt-pass2" placeholder="Passwort wiederholen" autocomplete="new-password"/></div>
+        <div class="input-group">
+          <label>Schlüssel / Zugänge</label>
+          <div class="keys-grid" id="fl-user-keys-grid"></div>
+        </div>
+        <div class="form-actions">
+          <button class="btn" onclick="saveUser('fl')">Speichern</button>
+          <button class="btn-secondary" onclick="resetForm('fl')">Abbrechen</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Meine Mitglieder</div>
+      <div id="fl-user-empty" class="empty-state"><div class="icon">👤</div>Noch keine Mitglieder angelegt.</div>
+      <div class="user-table-wrap">
+        <table class="user-table" id="fl-user-table" style="display:none">
+          <thead><tr><th>#</th><th>Benutzername</th><th>Passwort</th><th>Schlüssel</th><th>Aktionen</th></tr></thead>
+          <tbody id="fl-user-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+</div><!-- /dashboard -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══ HELPERS ══
+function getUsers(){try{const r=localStorage.getItem('pd_users');return r?JSON.parse(r):[]}catch{return[]}}
+function saveUsers(u){localStorage.setItem('pd_users',JSON.stringify(u))}
+function toTime(s){const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sc=Math.floor(s%60);return`${h}h ${m}m ${sc}s`}
+function fmt(v){return v===0?'/':Math.round(v).toString()}
+function showRes(id){document.getElementById(id).style.display='grid'}
+function showToast(msg,type='info'){const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+type+' show';setTimeout(()=>t.classList.remove('show'),2800)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+// ══ LOGIN ══
+function togglePass(){
+  const i=document.getElementById('inp-pass'),b=document.getElementById('eyeBtn')
+  i.type=i.type==='password'?'text':'password'
+  b.textContent=i.type==='password'?'👁':'🙈'
+}
+
+function doLogin(){
+  const name=document.getElementById('inp-user').value.trim()
+  const pass=document.getElementById('inp-pass').value
+  const err=document.getElementById('lerror')
+  const btn=document.getElementById('loginBtn')
+  const ui=document.getElementById('inp-user'),pi=document.getElementById('inp-pass')
+
+  err.classList.remove('show');ui.classList.remove('err');pi.classList.remove('err')
+
+  if(!name||!pass){
+    if(!name)ui.classList.add('err');if(!pass)pi.classList.add('err')
+    err.textContent='Bitte alle Felder ausfüllen.';err.classList.add('show');return
+  }
+
+  btn.classList.add('loading');btn.disabled=true
+
+  setTimeout(()=>{
+    const users=getUsers()
+    const match=users.find(u=>u.name.toLowerCase()===name.toLowerCase()&&u.pass===pass)
+    btn.classList.remove('loading');btn.disabled=false
+
+    if(!match){
+      err.textContent='Ungültiger Benutzername oder Passwort.'
+      void err.offsetWidth;err.classList.add('show')
+      ui.classList.add('err');pi.classList.add('err');pi.value='';return
+    }
+
+    sessionStorage.setItem('pd_session',JSON.stringify({name:match.name,rank:match.rank}))
+    const rl={superadmin:'Owner — SuperAdmin',fl_lasanti:'Fraktionsleitung LaSanti',fl_tulsa:'Fraktionsleitung Tulsa',mitglied_lasanti:'Mitglied LaSanti',mitglied_tulsa:'Mitglied Tulsa'}
+    document.getElementById('welcomeName').textContent='Willkommen, '+match.name
+    document.getElementById('welcomeRank').textContent=rl[match.rank]||match.rank
+    const ov=document.getElementById('welcomeOverlay')
+    ov.classList.add('show')
+    setTimeout(()=>{
+      ov.classList.remove('show')
+      document.getElementById('login-screen').classList.add('hide')
+      setTimeout(()=>{
+        document.getElementById('login-screen').style.display='none'
+        openDashboard(match)
+      },500)
+    },1800)
+  },600)
+}
+
+function openDashboard(user){
+  const dash=document.getElementById('dashboard')
+  dash.style.display='block'
+  const rc={superadmin:'#f0d070',fl_lasanti:'#6eaaff',fl_tulsa:'#ff8070',mitglied_lasanti:'#5588cc',mitglied_tulsa:'#cc6655'}
+  const rl={superadmin:'SuperAdmin',fl_lasanti:'FL LaSanti',fl_tulsa:'FL Tulsa',mitglied_lasanti:'Mitglied LaSanti',mitglied_tulsa:'Mitglied Tulsa'}
+  document.getElementById('session-info').innerHTML=
+    `${esc(user.name)} <span style="color:${rc[user.rank]||'#8a8880'};font-size:.65rem;letter-spacing:.16em;text-transform:uppercase;margin-left:.3rem">[${rl[user.rank]||user.rank}]</span>`
+  // Feedback buttons based on role
+  document.getElementById('btn-send-feedback').style.display='block'
+  if(user.rank==='superadmin'){
+    document.getElementById('btn-read-feedback').style.display='block'
+    updateFeedbackBadge()
+  }
+  renderSA()
+  applyTabAccess(user)
+  // Management Tab Sichtbarkeit
+  const isSA=user.rank==='superadmin'
+  const isFL=user.rank==='fl_lasanti'||user.rank==='fl_tulsa'
+  const saBtn=document.getElementById('tab-btn-sa')
+  const flBtn=document.getElementById('tab-btn-fl')
+  if(saBtn)saBtn.style.display=isSA?'':'none'
+  if(flBtn)flBtn.style.display=(isSA||isFL)?'':'none'
+}
+
+function doLogout(){
+  if(!confirm('Wirklich abmelden?'))return
+  sessionStorage.removeItem('pd_session')
+  document.getElementById('btn-send-feedback').style.display='none'
+  document.getElementById('btn-read-feedback').style.display='none'
+  const ls=document.getElementById('login-screen')
+  ls.style.display='flex';ls.classList.remove('hide')
+  document.getElementById('inp-user').value=''
+  document.getElementById('inp-pass').value=''
+  document.getElementById('lerror').classList.remove('show')
+}
+
+// ══ DASHBOARD ══
+function toggleTheme(){
+  document.body.classList.toggle('light')
+  document.getElementById('themeBtn').textContent=document.body.classList.contains('light')?'🌙 Dark Mode':'☀ Light Mode'
+}
+function switchTab(id,btn){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'))
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'))
+  document.getElementById('tab-'+id).classList.add('active');btn.classList.add('active')
+  if(id==='sa-mgmt'){renderSA();renderKeyList()}
+  if(id==='fl-mgmt')renderFL()
+}
+
+// Calculators
+function kokaCalc(){
+  const v=parseFloat(document.getElementById('koka-input').value);if(isNaN(v)||v<0)return
+  const b=v/5,k=b*17,p=Math.floor(k/80),r=k%80,z=v*2+b*44+(k/80)*55
+  document.getElementById('koka-paste').textContent=b.toFixed(2)
+  document.getElementById('koka-pulver').textContent=k.toFixed(2)
+  document.getElementById('koka-puppen').textContent=p
+  document.getElementById('koka-rest').textContent=r.toFixed(2)
+  document.getElementById('koka-zeit').textContent=toTime(z)
+  showRes('koka-results')
+}
+function waffenCalc(){
+  const w=parseFloat(document.getElementById('waffen-input').value);if(isNaN(w)||w<0)return
+  const P={rohr:[0,0,5*w,150*w],griff:[3*w,10*w,3*w,0],vers:[0,0,5*w,150*w],geh:[8*w,15*w,5*w,0],st:[3*w,10*w,3*w,0]}
+  const I={rohr:'wr',griff:'wg',vers:'wv',geh:'wh',st:'ws'},S=['g','t','s','gd']
+  for(const[k,v]of Object.entries(P))v.forEach((val,i)=>document.getElementById(`${I[k]}-${S[i]}`).textContent=fmt(val))
+  const sum=[0,1,2,3].map(i=>Object.values(P).reduce((a,p)=>a+p[i],0))
+  sum.forEach((v,i)=>document.getElementById(`wsum-${S[i]}`).textContent=fmt(v))
+  const st=sum[2]+5*w
+  document.getElementById('ws-stahl').textContent=fmt(st)
+  document.getElementById('ws-geld').textContent=fmt(st*20)
+  document.getElementById('waffen-zeit').textContent=toTime(w*(120*5+360))
+  document.getElementById('waffen-results').style.display='block'
+}
+function anbauCalc(){
+  const a=parseFloat(document.getElementById('anbau-input').value);if(isNaN(a)||a<0)return
+  const P={p:[0,10*a,3*a,150*a],l:[0,15*a,5*a,150*a],v:[0,10*a,2*a,150*a],g:[0,15*a,2*a,150*a]}
+  const I={p:'ap',l:'al',v:'av',g:'ag'},S=['g','t','s','gd']
+  for(const[k,v]of Object.entries(P))v.forEach((val,i)=>document.getElementById(`${I[k]}-${S[i]}`).textContent=fmt(val))
+  const sum=[0,1,2,3].map(i=>Object.values(P).reduce((acc,p)=>acc+p[i],0))
+  sum.forEach((v,i)=>document.getElementById(`asum-${S[i]}`).textContent=fmt(v))
+  document.getElementById('anbau-zeit').textContent=toTime(a*360)
+  document.getElementById('anbau-results').style.display='block'
+}
+function weedCalc(){
+  const k=parseFloat(document.getElementById('weed-input').value);if(isNaN(k)||k<0)return
+  const s=k,b=Math.floor(s/10),r=s%10,z=k*5+s*6+(s/10)*10
+  document.getElementById('weed-sauber').textContent=s.toFixed(2)
+  document.getElementById('weed-beutel').textContent=b
+  document.getElementById('weed-rest').textContent=r.toFixed(2)
+  document.getElementById('weed-zeit').textContent=toTime(z)
+  showRes('weed-results')
+}
+function geldCalc(){
+  const s=parseFloat(document.getElementById('geld-input').value);if(isNaN(s)||s<0)return
+  const n=s*0.85
+  document.getElementById('geld-normal').textContent=n.toFixed(2)+'€'
+  document.getElementById('geld-verlust').textContent='-'+(s-n).toFixed(2)+'€'
+  showRes('geld-results')
+}
+function molCalc(){
+  const m=parseFloat(document.getElementById('mol-input').value);if(isNaN(m)||m<0)return
+  const t=m*5,k=m,pt=t,pk=k*100,zf=m*10,zh=m*50
+  document.getElementById('mol-tueten').textContent=Math.round(t)
+  document.getElementById('mol-kanister').textContent=Math.round(k)
+  document.getElementById('mol-ptueten').textContent=pt.toFixed(2)+'€'
+  document.getElementById('mol-pkanister').textContent=pk.toFixed(2)+'€'
+  document.getElementById('mol-gesamt').textContent=(pt+pk).toFixed(2)+'€'
+  document.getElementById('mol-fzeit').textContent=toTime(zf)
+  document.getElementById('mol-hzeit').textContent=toTime(zh)
+  document.getElementById('mol-gzeit').textContent=toTime(zf+zh)
+  showRes('mol-results')
+}
+function glasCalc(){
+  const g=parseFloat(document.getElementById('glas-input').value);if(isNaN(g)||g<0)return
+  const s=g/2;document.getElementById('glas-samm').textContent=s.toFixed(2);document.getElementById('glas-zeit').textContent=toTime(s*20);showRes('glas-results')
+}
+function techCalc(){
+  const t=parseFloat(document.getElementById('tech-input').value);if(isNaN(t)||t<0)return
+  const s=t/7;document.getElementById('tech-samm').textContent=s.toFixed(2);document.getElementById('tech-zeit').textContent=toTime(s*10);showRes('tech-results')
+}
+
+// ══ MANAGEMENT ══
+const RL={superadmin:'SuperAdmin',fl_lasanti:'FL LaSanti',fl_tulsa:'FL Tulsa',mitglied_lasanti:'Mitglied LaSanti',mitglied_tulsa:'Mitglied Tulsa'}
+const RC={superadmin:'rank-superadmin',fl_lasanti:'rank-fl_lasanti',fl_tulsa:'rank-fl_tulsa',mitglied_lasanti:'rank-mitglied_lasanti',mitglied_tulsa:'rank-mitglied_tulsa'}
+
+// ══ SCHLÜSSEL ══
+function getKeys(){try{const r=localStorage.getItem('pd_keys');return r?JSON.parse(r):[]}catch{return[]}}
+function saveKeys(k){localStorage.setItem('pd_keys',JSON.stringify(k))}
+const TAB_LABELS={koka:'Koka',swsg:'SWSG',weed:'Weed',geld:'Geldwäsche',molotov:'Molotovs',mat:'Materialien'}
+
+// ══ TAB ZUGRIFF ══
+function applyTabAccess(user){
+  const allTabs=['koka','swsg','weed','geld','molotov','mat']
+  if(user.rank==='superadmin'){
+    allTabs.forEach(t=>{const b=document.querySelector(`.tab-btn[onclick*="'${t}'"]`);if(b)b.style.display=''})
+    return
+  }
+  const keys=getKeys()
+  const allowed=new Set((user.keys||[]).map(kid=>{const k=keys.find(k=>k.id===kid);return k?k.tab:null}).filter(Boolean))
+  allTabs.forEach(t=>{const b=document.querySelector(`.tab-btn[onclick*="switchTab('${t}'"]`);if(b)b.style.display=allowed.has(t)?'':'none'})
+}
+
+// ══ KEYS GRID ══
+function renderKeysGrid(gridId, selectedKeys=[]){
+  const keys=getKeys(),grid=document.getElementById(gridId)
+  if(!grid)return
+  if(!keys.length){grid.innerHTML='<span style="font-size:.75rem;color:var(--muted)">Noch keine Schlüssel vorhanden.</span>';return}
+  grid.innerHTML=keys.map(k=>`<span>
+    <input type="checkbox" class="key-checkbox" id="kc-${gridId}-${k.id}" value="${k.id}" ${selectedKeys.includes(k.id)?'checked':''}>
+    <label class="key-label" for="kc-${gridId}-${k.id}"><span class="key-dot"></span>${esc(k.name)}</label>
+  </span>`).join('')
+}
+
+function getSelectedKeys(gridId){
+  return[...document.querySelectorAll(`#${gridId} .key-checkbox:checked`)].map(c=>c.value)
+}
+
+// ══ KEY LIST ══
+function renderKeyList(){
+  const keys=getKeys(),list=document.getElementById('key-list'),empty=document.getElementById('key-list-empty')
+  if(!list)return
+  if(!keys.length){if(empty)empty.style.display='block';list.innerHTML='';return}
+  if(empty)empty.style.display='none'
+  list.innerHTML=keys.map(k=>`<div class="key-item">
+    <div class="key-item-info"><div class="key-item-name">🔑 ${esc(k.name)}</div><div class="key-item-tab">→ ${TAB_LABELS[k.tab]||k.tab}</div></div>
+    <div class="action-btns">
+      <button class="btn-sm edit" onclick="editKey('${k.id}')">✏</button>
+      <button class="btn-sm del" onclick="deleteKey('${k.id}')">✕</button>
+    </div></div>`).join('')
+}
+
+function saveKey(){
+  const name=document.getElementById('key-name').value.trim(),tab=document.getElementById('key-tab').value,editId=document.getElementById('edit-key-id').value
+  if(!name){showToast('Name fehlt','error');return}
+  const keys=getKeys()
+  if(editId){const idx=keys.findIndex(k=>k.id===editId);if(idx>-1){keys[idx].name=name;keys[idx].tab=tab};showToast('Schlüssel aktualisiert ✓','success')}
+  else{keys.push({id:'key_'+Date.now(),name,tab});showToast(`"${name}" erstellt ✓`,'success')}
+  saveKeys(keys);resetKeyForm();renderSA();renderKeyList()
+}
+function editKey(id){
+  const k=getKeys().find(k=>k.id===id);if(!k)return
+  document.getElementById('edit-key-id').value=k.id
+  document.getElementById('key-name').value=k.name
+  document.getElementById('key-tab').value=k.tab
+  document.getElementById('key-form-title').textContent='Schlüssel bearbeiten'
+}
+function deleteKey(id){
+  const keys=getKeys(),k=keys.find(k=>k.id===id);if(!k)return
+  if(!confirm(`Schlüssel "${k.name}" löschen?`))return
+  const users=getUsers();users.forEach(u=>{if(u.keys)u.keys=u.keys.filter(kid=>kid!==id)});saveUsers(users)
+  saveKeys(keys.filter(k=>k.id!==id));renderSA();renderFL();renderKeyList();showToast('Schlüssel gelöscht','info')
+}
+function resetKeyForm(){
+  document.getElementById('edit-key-id').value='';document.getElementById('key-name').value=''
+  document.getElementById('key-tab').value='koka';document.getElementById('key-form-title').textContent='Neuer Schlüssel'
+}
+
+// ══ SA-MANAGEMENT: Alle User ══
+function renderSA(){
+  const users=getUsers(),keys=getKeys()
+  document.getElementById('stat-total').textContent=users.length
+  document.getElementById('stat-superadmin').textContent=users.filter(u=>u.rank==='superadmin').length
+  document.getElementById('stat-lasanti').textContent=users.filter(u=>u.rank==='fl_lasanti'||u.rank==='mitglied_lasanti').length
+  document.getElementById('stat-tulsa').textContent=users.filter(u=>u.rank==='fl_tulsa'||u.rank==='mitglied_tulsa').length
+  const tbody=document.getElementById('sa-user-tbody'),empty=document.getElementById('sa-user-empty'),tbl=document.getElementById('sa-user-table')
+  if(!users.length){empty.style.display='block';tbl.style.display='none';renderKeysGrid('sa-user-keys-grid',[]);renderKeyList();return}
+  empty.style.display='none';tbl.style.display='table'
+  tbody.innerHTML=users.map((u,i)=>{
+    const keyTags=(u.keys||[]).map(kid=>{const k=keys.find(k=>k.id===kid);return k?`<span class="key-tag">🔑 ${esc(k.name)}</span>`:''}).join('')
+    const src=u.source==='fl'?`<span style="color:#6eaaff;font-size:.65rem">FL</span>`:`<span style="color:#f0d070;font-size:.65rem">SA</span>`
+    return`<tr>
+      <td style="color:var(--muted2);font-size:.75rem">${i+1}</td>
+      <td style="font-weight:500">${esc(u.name)}</td>
+      <td class="pw-cell" onclick="togglePw(this,'${esc(u.pass)}')"><span>••••••••</span></td>
+      <td><span class="rank-badge ${RC[u.rank]||'rank-user'}">${RL[u.rank]||u.rank}</span></td>
+      <td style="display:flex;flex-wrap:wrap;gap:.3rem;padding:.4rem .8rem">${keyTags||'<span style="color:var(--muted2);font-size:.75rem">—</span>'}</td>
+      <td>${src}</td>
+      <td><div class="action-btns">
+        <button class="btn-sm edit" onclick="saEditUser(${i})">✏ Edit</button>
+        <button class="btn-sm del" onclick="saDeleteUser(${i})">✕ Del</button>
+      </div></td></tr>`
+  }).join('')
+  renderKeysGrid('sa-user-keys-grid',[]);renderKeyList()
+}
+
+function saveUser(mode){
+  const pre=mode==='sa'?'sa-':'fl-'
+  const name=document.getElementById(pre+'mgmt-name').value.trim()
+  const pass=document.getElementById(pre+'mgmt-pass').value
+  const pass2=document.getElementById(pre+'mgmt-pass2').value
+  const rank=mode==='sa'?document.getElementById('sa-mgmt-rank').value:null
+  const editId=document.getElementById(mode==='sa'?'sa-edit-id':'fl-edit-id').value
+  const gridId=mode==='sa'?'sa-user-keys-grid':'fl-user-keys-grid'
+  const selectedKeys=getSelectedKeys(gridId)
+
+  if(!name){showToast('Benutzername fehlt','error');return}
+  if(!editId&&!pass){showToast('Passwort fehlt','error');return}
+  if(pass&&pass!==pass2){showToast('Passwörter stimmen nicht überein','error');return}
+  if(pass&&pass.length<4){showToast('Passwort zu kurz (min. 4 Zeichen)','error');return}
+
+  const users=getUsers()
+  const dupIdx=users.findIndex((u,i)=>u.name.toLowerCase()===name.toLowerCase()&&i!==parseInt(editId))
+  if(dupIdx>-1){showToast('Benutzername bereits vergeben','error');return}
+
+  const sess=JSON.parse(sessionStorage.getItem('pd_session')||'{}')
+
+  if(editId!==''){
+    const idx=parseInt(editId)
+    users[idx].name=name;users[idx].keys=selectedKeys
+    if(mode==='sa')users[idx].rank=rank
+    if(pass)users[idx].pass=pass
+    showToast('Benutzer aktualisiert ✓','success')
+  }else{
+    // FL: automatisch richtiger Rang
+    let finalRank=rank
+    if(mode==='fl'){finalRank=sess.rank==='fl_lasanti'?'mitglied_lasanti':'mitglied_tulsa'}
+    users.push({name,pass,rank:finalRank,keys:selectedKeys,source:mode,addedBy:sess.name||'',created:new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})})
+    showToast('Benutzer angelegt ✓','success')
+  }
+  saveUsers(users);resetForm(mode)
+  if(mode==='sa')renderSA();else renderFL()
+}
+
+function saEditUser(idx){
+  const u=getUsers()[idx]
+  document.getElementById('sa-edit-id').value=idx
+  document.getElementById('sa-mgmt-name').value=u.name
+  document.getElementById('sa-mgmt-pass').value='';document.getElementById('sa-mgmt-pass2').value=''
+  document.getElementById('sa-mgmt-rank').value=u.rank
+  document.getElementById('sa-form-title').textContent='Benutzer bearbeiten'
+  renderKeysGrid('sa-user-keys-grid',u.keys||[])
+  document.getElementById('sa-user-form-card').scrollIntoView({behavior:'smooth',block:'start'})
+}
+function saDeleteUser(idx){
+  const users=getUsers(),name=users[idx].name
+  if(!confirm(`"${name}" wirklich löschen?`))return
+  users.splice(idx,1);saveUsers(users);renderSA();showToast(`"${name}" gelöscht`,'info')
+}
+
+// ══ FL-MANAGEMENT: Nur eigene Mitglieder ══
+function renderFL(){
+  const sess=JSON.parse(sessionStorage.getItem('pd_session')||'{}')
+  const myFaction=sess.rank // fl_lasanti or fl_tulsa
+  const memberRank=myFaction==='fl_lasanti'?'mitglied_lasanti':'mitglied_tulsa'
+  const factionLabel=myFaction==='fl_lasanti'?'LaSanti':'Tulsa'
+
+  const lbl=document.getElementById('fl-mgmt-label')
+  if(lbl)lbl.innerHTML=`<span class="rank-badge ${RC[myFaction]||''}" style="margin-right:.6rem">${RL[myFaction]||myFaction}</span> Du verwaltest die Mitglieder der Fraktion <strong>${factionLabel}</strong>`
+
+  // Nur Mitglieder die von FL dieser Fraktion angelegt wurden
+  const users=getUsers()
+  const myMembers=users.filter((u,i)=>{
+    u._origIdx=i
+    return u.source==='fl'&&u.rank===memberRank
+  })
+
+  const keys=getKeys()
+  const tbody=document.getElementById('fl-user-tbody'),empty=document.getElementById('fl-user-empty'),tbl=document.getElementById('fl-user-table')
+  if(!myMembers.length){empty.style.display='block';tbl.style.display='none';renderKeysGrid('fl-user-keys-grid',[]);return}
+  empty.style.display='none';tbl.style.display='table'
+  tbody.innerHTML=myMembers.map((u)=>{
+    const i=u._origIdx
+    const keyTags=(u.keys||[]).map(kid=>{const k=keys.find(k=>k.id===kid);return k?`<span class="key-tag">🔑 ${esc(k.name)}</span>`:''}).join('')
+    return`<tr>
+      <td style="font-weight:500">${esc(u.name)}</td>
+      <td class="pw-cell" onclick="togglePw(this,'${esc(u.pass)}')"><span>••••••••</span></td>
+      <td style="display:flex;flex-wrap:wrap;gap:.3rem;padding:.4rem .8rem">${keyTags||'<span style="color:var(--muted2);font-size:.75rem">—</span>'}</td>
+      <td><div class="action-btns">
+        <button class="btn-sm edit" onclick="flEditUser(${i})">✏ Edit</button>
+        <button class="btn-sm del" onclick="flDeleteUser(${i})">✕ Del</button>
+      </div></td></tr>`
+  }).join('')
+  renderKeysGrid('fl-user-keys-grid',[])
+}
+
+function flEditUser(idx){
+  const u=getUsers()[idx]
+  document.getElementById('fl-edit-id').value=idx
+  document.getElementById('fl-mgmt-name').value=u.name
+  document.getElementById('fl-mgmt-pass').value='';document.getElementById('fl-mgmt-pass2').value=''
+  document.getElementById('fl-form-title').textContent='Mitglied bearbeiten'
+  renderKeysGrid('fl-user-keys-grid',u.keys||[])
+  document.getElementById('fl-user-form-card').scrollIntoView({behavior:'smooth',block:'start'})
+}
+function flDeleteUser(idx){
+  const users=getUsers(),name=users[idx].name
+  if(!confirm(`"${name}" wirklich löschen?`))return
+  users.splice(idx,1);saveUsers(users);renderFL();showToast(`"${name}" gelöscht`,'info')
+}
+
+function resetForm(mode){
+  if(mode==='sa'){
+    ['sa-edit-id','sa-mgmt-name','sa-mgmt-pass','sa-mgmt-pass2'].forEach(id=>document.getElementById(id).value='')
+    document.getElementById('sa-mgmt-rank').value='superadmin'
+    document.getElementById('sa-form-title').textContent='Benutzer hinzufügen'
+    renderKeysGrid('sa-user-keys-grid',[])
+  }else{
+    ['fl-edit-id','fl-mgmt-name','fl-mgmt-pass','fl-mgmt-pass2'].forEach(id=>document.getElementById(id).value='')
+    document.getElementById('fl-form-title').textContent='Mitglied hinzufügen'
+    renderKeysGrid('fl-user-keys-grid',[])
+  }
+}
+
+function togglePw(cell,pw){const s=cell.querySelector('span');s.textContent=s.textContent==='••••••••'?pw:'••••••••'}
+
+function exportUsers(){
+  const users=getUsers();if(!users.length){showToast('Keine Benutzer','error');return}
+  const keys=getKeys()
+  const lines=['Benutzername,Passwort,Rang,Schlüssel,Quelle,Erstellt',...users.map(u=>`${u.name},${u.pass},${u.rank},"${(u.keys||[]).map(kid=>{const k=keys.find(k=>k.id===kid);return k?k.name:kid}).join('; ')}",${u.source||'sa'},${u.created||''}`)]
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}))
+  a.download='benutzer_export.csv';a.click();showToast('Export erfolgreich','success')
+}
+
+// ══ FEEDBACK ══
+function getFeedback(){try{const r=localStorage.getItem('pd_feedback');return r?JSON.parse(r):[]}catch{return[]}}
+function saveFeedback(f){localStorage.setItem('pd_feedback',JSON.stringify(f))}
+
+let currentFbTab='unread'
+
+function openSendFeedback(){
+  document.getElementById('fb-subject').value=''
+  document.getElementById('fb-message').value=''
+  document.getElementById('fb-category').value='bug'
+  document.getElementById('modal-send').classList.add('show')
+}
+
+function openReadFeedback(){
+  renderFeedbackList()
+  document.getElementById('modal-inbox').classList.add('show')
+  // Mark all as read
+  const fb=getFeedback()
+  fb.forEach(f=>f.read=true)
+  saveFeedback(fb)
+  updateFeedbackBadge()
+}
+
+function closeModal(id){document.getElementById(id).classList.remove('show')}
+
+function submitFeedback(){
+  const subject=document.getElementById('fb-subject').value.trim()
+  const message=document.getElementById('fb-message').value.trim()
+  const category=document.getElementById('fb-category').value
+  if(!subject||!message){showToast('Bitte alle Felder ausfüllen','error');return}
+  const sess=JSON.parse(sessionStorage.getItem('pd_session')||'{}')
+  const fb=getFeedback()
+  fb.unshift({
+    id:Date.now(),
+    sender:sess.name||'Unbekannt',
+    senderRank:sess.rank||'',
+    category,subject,message,
+    read:false,
+    date:new Date().toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})
+  })
+  saveFeedback(fb)
+  closeModal('modal-send')
+  showToast('Feedback gesendet ✓','success')
+}
+
+const catLabels={bug:'🐛 Bug / Fehler',vorschlag:'💡 Verbesserungsvorschlag',frage:'❓ Frage',sonstiges:'📝 Sonstiges'}
+
+function switchFbTab(tab,btn){
+  currentFbTab=tab
+  document.querySelectorAll('.fb-tab').forEach(b=>b.classList.remove('active'))
+  btn.classList.add('active')
+  renderFeedbackList()
+}
+
+function renderFeedbackList(){
+  const all=getFeedback()
+  const list=currentFbTab==='unread'?all.filter(f=>!f.read):all
+  const el=document.getElementById('fb-list')
+  const unreadCount=all.filter(f=>!f.read).length
+  document.getElementById('fbc-unread').textContent=unreadCount>0?`(${unreadCount})`:'';
+
+  if(!list.length){
+    el.innerHTML=`<div class="fb-empty">${currentFbTab==='unread'?'Keine ungelesenen Nachrichten 👍':'Noch kein Feedback vorhanden.'}</div>`
+    return
+  }
+  el.innerHTML=list.map(f=>`
+    <div class="fb-item${f.read?'':' unread'}" id="fbi-${f.id}">
+      <button class="fb-del" onclick="deleteFeedback(${f.id})" title="Löschen">✕</button>
+      <div class="fb-item-header">
+        <span class="fb-sender">${esc(f.sender)} <span style="color:var(--muted2);font-size:.68rem">[${esc(f.senderRank||'')}]</span></span>
+        <span class="fb-category">${catLabels[f.category]||f.category}</span>
+        <span class="fb-date">${f.date}</span>
+      </div>
+      <div style="font-size:.82rem;font-weight:500;color:var(--text);margin-bottom:.4rem">${esc(f.subject)}</div>
+      <div class="fb-msg">${esc(f.message)}</div>
+    </div>`).join('')
+}
+
+function deleteFeedback(id){
+  let fb=getFeedback();fb=fb.filter(f=>f.id!==id);saveFeedback(fb)
+  renderFeedbackList();updateFeedbackBadge()
+  showToast('Feedback gelöscht','info')
+}
+
+function updateFeedbackBadge(){
+  const unread=getFeedback().filter(f=>!f.read).length
+  const badge=document.getElementById('feedback-badge')
+  if(badge){badge.style.display=unread>0?'flex':'none';badge.textContent=unread}
+}
+
+// Close modals on overlay click
+document.addEventListener('click',e=>{
+  if(e.target.classList.contains('modal-overlay'))e.target.classList.remove('show')
+})
+
+// ══ ENTER KEY ══
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return
+  const ls=document.getElementById('login-screen')
+  if(ls.style.display!=='none'&&!ls.classList.contains('hide')){doLogin();return}
+  const active=document.querySelector('.tab-content.active')
+  const btn=active&&active.querySelector('.btn:not(.btn-secondary)')
+  if(btn&&active.id!=='tab-sa-mgmt'&&active.id!=='tab-fl-mgmt')btn.click()
+})
+
+// ══ DEFAULT USER — wird immer sichergestellt ══
+;(function(){
+  let users=getUsers()
+  // Entferne alten TooBad-Eintrag falls vorhanden
+  users=users.filter(u=>u.name.toLowerCase()!=='toobad')
+  // Neu anlegen
+  users.unshift({name:'TooBad',pass:'123456',rank:'superadmin',created:'Standard'})
+  saveUsers(users)
+})()
+
+// ══ INIT: check existing session ══
+;(function(){
+  const s=sessionStorage.getItem('pd_session')
+  if(s){try{const sess=JSON.parse(s);if(sess.name){document.getElementById('login-screen').style.display='none';openDashboard(sess)}}catch{}}
+})()
+</script>
+</body>
+</html>
